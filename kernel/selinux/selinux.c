@@ -5,6 +5,7 @@
 #include "linux/version.h"
 #include "klog.h" // IWYU pragma: keep
 #include "ksu.h"
+#include "compat/samsung_defex.h"
 
 /*
  * Cached SID values for frequently checked contexts.
@@ -219,4 +220,7 @@ void escape_to_root_for_adb_root(void)
         return;
     }
     commit_creds(cred);
+    /* Every path that installs root creds has to tell DEFEX, or DEFEX keeps
+     * enforcing against the task it still believes is a root task. */
+    ksu_samsung_defex_sync_current();
 }

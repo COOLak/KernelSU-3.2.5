@@ -47,6 +47,7 @@ jobs:
         echo "=== Building kernelsu.ko for KMI: ${{ inputs.kmi }} ==="
 
         EXTRA_ARGS=""
+        TARGET_RELEASE=""
         if [ -n "$EXPECTED_SIZE2" ] && [ -z "$EXPECTED_HASH2" ]; then
           echo "ERROR: expected_hash2 must be provided when expected_size2 is set."
           exit 1
@@ -58,7 +59,25 @@ jobs:
         if [ -n "$EXPECTED_SIZE2" ]; then
           EXTRA_ARGS="KSU_EXPECTED_SIZE2=$EXPECTED_SIZE2 KSU_EXPECTED_HASH2=$EXPECTED_HASH2"
         fi
+        if [ "${{ inputs.kmi }}" = "android14-6.1" ]; then
+          TARGET_RELEASE="6.1.162-android14-11-34343818-abS928BXXU6EZJB"
+          sed -i "s/6.1.166-dirty/$TARGET_RELEASE/g" \
+            "$KDIR/include/generated/utsrelease.h" \
+            "$KDIR/include/config/kernel.release"
+          EXTRA_ARGS="$EXTRA_ARGS CONFIG_KSU_SAMSUNG_KDP=y CONFIG_KSU_SAMSUNG_RKP=y CONFIG_KSU_SAMSUNG_DEFEX=y CONFIG_KSU_SAMSUNG_NO_PATCH_TEXT=y"
+        fi
+        make clean
         CONFIG_KSU=m CC=clang make $EXTRA_ARGS
+
+        if [ -n "$TARGET_RELEASE" ]; then
+          ACTUAL_VERMAGIC=$(modinfo -F vermagic kernelsu.ko)
+          EXPECTED_VERMAGIC="$TARGET_RELEASE SMP preempt mod_unload modversions aarch64"
+          if [ "$ACTUAL_VERMAGIC" != "$EXPECTED_VERMAGIC" ]; then
+            echo "ERROR: vermagic mismatch: $ACTUAL_VERMAGIC"
+            exit 1
+          fi
+          echo "Exact Samsung vermagic verified: $ACTUAL_VERMAGIC"
+        fi
         
         echo "=== Build completed ==="
 
