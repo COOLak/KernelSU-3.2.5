@@ -1,3 +1,6 @@
+#![allow(clippy::redundant_field_names)]
+// derive_new generates constructors with explicit field names.
+
 use anyhow::{Context, Result, bail};
 use derive_new::new;
 use nom::{

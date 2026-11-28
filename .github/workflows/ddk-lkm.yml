@@ -66,7 +66,6 @@ jobs:
             "$KDIR/include/config/kernel.release"
           EXTRA_ARGS="$EXTRA_ARGS CONFIG_KSU_SAMSUNG_KDP=y CONFIG_KSU_SAMSUNG_RKP=y CONFIG_KSU_SAMSUNG_DEFEX=y CONFIG_KSU_SAMSUNG_NO_PATCH_TEXT=y"
         fi
-        make clean
         CONFIG_KSU=m CC=clang make $EXTRA_ARGS
 
         if [ -n "$TARGET_RELEASE" ]; then
