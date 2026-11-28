@@ -280,8 +280,7 @@ clean:
     return v2_signing_valid;
 }
 
-#ifdef CONFIG_KSU_DEBUG
-
+// Allow the late-load tooling to bind the verified manager UID explicitly.
 int ksu_debug_manager_appid = -1;
 
 #include "manager/manager_identity.h"
@@ -300,8 +299,6 @@ static struct kernel_param_ops expected_size_ops = {
 };
 
 module_param_cb(ksu_debug_manager_appid, &expected_size_ops, &ksu_debug_manager_appid, S_IRUSR | S_IWUSR);
-
-#endif
 
 int get_pkg_from_apk_path(char *pkg, const char *path)
 {
