@@ -49,11 +49,22 @@ jobs:
       with:
         ndk-version: r29
 
-    - name: Build ksud
+    - name: Install cargo-ndk for verification
+      if: ${{ inputs.target == 'aarch64-linux-android' }}
+      run: cargo install cargo-ndk --locked
+
+    - name: Verify and build ksud
       env:
         ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
       run: |
         source .github/scripts/setup-rust-build.sh ${{ inputs.target }} 26
+        if [ "${{ inputs.target }}" = "aarch64-linux-android" ]; then
+          cd userspace/ksud
+          cargo ndk -t arm64-v8a check
+          cargo ndk -t arm64-v8a clippy
+          cargo fmt -- --check
+          cd ../..
+        fi
         cargo build --target $TRIPLE --release --manifest-path ./userspace/ksud/Cargo.toml
 
     - name: Upload ksud artifact

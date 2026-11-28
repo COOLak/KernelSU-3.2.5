@@ -1,6 +1,6 @@
 use anyhow::{Context, Result};
 use log::{info, warn};
-use rustix::cstr;
+use std::ffi::CString;
 
 use crate::module::{handle_updated_modules, prune_modules};
 use crate::{assets, defs, init_event, metamodule, restorecon, utils};
@@ -34,7 +34,7 @@ fn dump_process_info(label: &str) {
     );
 }
 
-pub fn run(_package_name: &String, kmi: Option<String>, allow_shell: bool) -> Result<()> {
+pub fn run(package_name: &String, kmi: Option<String>, allow_shell: bool) -> Result<()> {
     info!("late-load command triggered!");
     dump_process_info("late-load start");
 
@@ -58,14 +58,19 @@ pub fn run(_package_name: &String, kmi: Option<String>, allow_shell: bool) -> Re
         let ko_data = assets::get_asset_data(&ko_name)
             .with_context(|| format!("Failed to get {ko_name} from assets"))?;
 
-        // 4. Load kernelsu.ko from memory with manual relocation
+        // 4. Load kernelsu.ko from memory with manual relocation. The manager
+        // UID is bound before the release module hides its kobject.
         info!("Loading kernelsu.ko for KMI {kmi}...");
-        let params = if allow_shell {
-            cstr!("allow_shell=1")
-        } else {
-            cstr!("")
-        };
-        ksuinit::load_module(&ko_data, params).context("Failed to load kernelsu.ko")?;
+        let manager_uid = rustix::fs::stat(format!("/data/data/{package_name}"))
+            .with_context(|| format!("stat manager data for {package_name}"))?
+            .st_uid
+            % 100_000;
+        let params = CString::new(format!(
+            "allow_shell={} ksu_debug_manager_appid={manager_uid}",
+            if allow_shell { 1 } else { 0 }
+        ))?;
+        ksuinit::load_module(&ko_data, &params).context("Failed to load kernelsu.ko")?;
+        info!("Manager {package_name} bound to appid {manager_uid}");
         info!("kernelsu.ko loaded successfully!");
         dump_process_info("after load_module");
     }
