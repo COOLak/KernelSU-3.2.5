@@ -67,7 +67,7 @@ pub fn run(package_name: &String, kmi: Option<String>, allow_shell: bool) -> Res
             % 100_000;
         let params = CString::new(format!(
             "allow_shell={} ksu_debug_manager_appid={manager_uid}",
-            if allow_shell { 1 } else { 0 }
+            u8::from(allow_shell)
         ))?;
         ksuinit::load_module(&ko_data, &params).context("Failed to load kernelsu.ko")?;
         info!("Manager {package_name} bound to appid {manager_uid}");
